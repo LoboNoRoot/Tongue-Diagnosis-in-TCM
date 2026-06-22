@@ -26,7 +26,7 @@
 | **脏腑分区** (8类) | 肾区凹凸、肝胆区凹凸、脾胃区凹凸、心肺区凹凸 |
 
 ### 2. 证候智能推断
-基于 **HIH（Hierarchical Inheritance Hierarchy）逻辑引擎**：
+基于 HIH（Hierarchical Inheritance Hierarchy）逻辑引擎：
 - 层级分类：将检测结果按舌质/舌苔/脏腑分区归类
 - 互斥校验：自动排除不合中医理论的矛盾组合（如"健康舌"与"红舌"）
 - 规则匹配：匹配中医诊断知识库，推断证候可能性
@@ -49,6 +49,8 @@
 ```
 实验硬件：RTX 3060 laptop + AMD R7 5000 series
 
+## 技术路线图
+![alt text](所有图片/fig_roadmap_v5.svg)
 
 ## 📁 项目结构
 
@@ -56,7 +58,7 @@
 TongueDiagnosis-YOLO/
 │
 │
-├── yolo26/                         
+├── yolo/                         
 │   ├── config.py                   # 集中配置文件
 │   ├── train.py                    # 训练主脚本
 │   ├── infer_c.py                  # 推理+证候诊断脚本
@@ -77,6 +79,8 @@ TongueDiagnosis-YOLO/
 │
 └── README.md                       # 项目文档
 ```
+这个项目并不十分完善，并且有课题组同门接手过去做论文，故在此只公开了核心思路和部分代码，关键参数已隐去。请需要使用的朋友们自行微调参数`(*^_^*)`
+
 
 ##  如何使用
 
@@ -106,7 +110,7 @@ print(ds.total_class_counter())  # 全数据集类别频次
 print(ds.split_class_counter('train'))  # 训练集分布
 ```
 SheZhenV3数据集支持多种命名格式，系统自动识别并转换为YOLO格式：
-先检查数据，有重复的就去除，有无标注框的也去除（本小组没有医学生。）
+先检查数据，有重复的就去除，有无标注框的也去除（也可以补个标签）
 
 支持的文件命名格式：
 - `{id}_{label}.jpg` （如：001_胖大舌.jpg）
@@ -133,8 +137,9 @@ python yolo26/train.py --resume
 - 数据增强：RandAugment + Mixup + Random Erasing
 - 优化器：AdamW + 混合精度训练
 
-### 4. 模型推理与证候诊断
 
+### 4. 模型推理与证候诊断
+模型会出每一张原图对应标注的图，以及所有输入图的标注解释excel（精美
 ```bash
 # 单张图像推理
 python yolo26/infer_c.py --source D:/test_images/tongue.jpg
@@ -153,13 +158,22 @@ python yolo26/infer_c.py --source D:/test_images/ --output_excel
 匹配规则：胖大舌+白苔 → 脾虚证候群
 ```
 
+
 ### 5. 可解释性分析
+使用GradCAM，目前效果如图
 
-```bash
-# 生成GradCAM热力图
-运行
-```
+![alt text](image-1.png)
 
+最终系统效果如图
+
+![alt text](tongue_grid-1.png)
+
+### 6. 模型指标和表现
+主要用`mAP@0.5`和`mAP@0.5:95`来衡量效果。最终发现YOLOv11m进行最初训练的效果最好，进行了1轮再训练，使用best.pt再跑了73个epoch，其他参数都不变。
+
+本模型其实再训练不太充分，在这个前提下达到和同类别模型（类似舌诊模型的YOLOv11l baseline为0.3495）精度齐平的性能，模型在`mAP@0.5`指标上高于其它类似舌诊模型的YOLOv11l基准线0.3495，且整体性能维持在0.3的水平。
+
+在黄苔、脾胃凹、肾区凹和心肺凹四个指标上显著高于同类别模型，最高`mAP@0.5 = 0.4514`。
 
 ---
 
